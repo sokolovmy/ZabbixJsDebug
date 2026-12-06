@@ -1,7 +1,7 @@
 {
   "name": "zabbix-js-debug",
   "displayName": "Zabbix JS Debug",
-  "publisher": "local-tools",
+  "publisher": "holse",
   "version": "0.1.5",
   "description": "Debug Zabbix JavaScript preprocessing and script items locally in VS Code.",
   "engines": {
@@ -20,7 +20,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.cjs",
-    "build": "vsce package --out extension.vsix",
+    "build": "vsce package --out ZabbixJsDebug.vsix",
     "format": "prettier --write src test eslint eslint.config.cjs"
   },
   "contributes": {
