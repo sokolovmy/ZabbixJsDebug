@@ -20,11 +20,11 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p . && node -e \"require('node:fs').cpSync('src/xml_worker.py','dist/xml_worker.py')\"",
+    "compile": "tsc -p .",
     "watch": "tsc -p . --watch",
     "test": "npm run compile && node --test test/*.test.ts",
     "test:smoke": "npm run build && node test/integration/run-smoke.mjs",
-    "build": "npm run compile && vsce package --out extension.vsix",
+    "build": "npm run compile && vsce package --out extension.vsix --readme-path MARKETPLACE.md",
     "vscode:prepublish": "npm run compile",
     "format": "prettier --write src test eslint eslint.config.cjs",
     "format:check": "prettier --check src test eslint eslint.config.cjs"
@@ -125,5 +125,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/YOUR-OWNER/zabbix-js-debug.git"
+  },
+  "dependencies": {
+    "libxml2-wasm": "0.7.2"
   }
 }

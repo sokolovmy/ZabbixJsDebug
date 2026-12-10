@@ -54,7 +54,7 @@ test('runner: example', () => {
   assert.equal(result.stdout.trim(), '25.3');
 });
 
-test('runner: XML resolves the worker next to the compiled runner', () => {
+test('runner: XML works in-process through the compiled runner', () => {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'zabbix-js-test-'));
   try {
     const file = path.join(workspace, 'script.js');

@@ -9,6 +9,7 @@ eslint/**
 eslint.config.cjs
 tsconfig.json
 *.vsix
+README.md
 package-lock.json
 .prettier*
 .editorconfig

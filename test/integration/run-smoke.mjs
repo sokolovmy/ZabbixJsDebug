@@ -81,8 +81,8 @@ async function runSourceMode() {
 /**
  * Mode 2: install the packaged VSIX into an isolated profile and run that
  * on-disk copy. The install proves the artifact installs, and loading the
- * installed directory exercises exactly the packaged `dist/` (ESM entry plus
- * `xml_worker.py`). Reusing `runTests` keeps the launch lifecycle identical to
+ * installed directory exercises exactly the packaged `dist/` plus the bundled
+ * dependencies. Reusing `runTests` keeps the launch lifecycle identical to
  * mode 1 and avoids a launch that could hang without a test runner.
  */
 async function runVsixMode() {

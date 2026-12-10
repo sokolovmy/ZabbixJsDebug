@@ -1,152 +1,46 @@
-# Zabbix JS Debug
+# Maintaining Zabbix JS Debug
 
-Debug a Zabbix JavaScript preprocessing step or Script item in VS Code before copying it into a template. Use the script as it appears in Zabbix: `value` is supplied for you, and `return` works at the top level. The default Node.js debugger lets you pause on a line, inspect variables and step through the script. No Zabbix server or `launch.json` is needed for this workflow.
+This is the repository README for maintainers. The user-facing overview and installation guide for the VS Code Marketplace listing is in [MARKETPLACE.md](MARKETPLACE.md).
 
-## Install the runtime dependencies
+## Set up a working copy
 
-For ordinary debugging you only need VS Code 1.100 or later with Node.js 18 or later. Install curl if your script makes HTTP requests. Install Python with `lxml` only if it calls `XML.*`. Run the commands for your operating system in a terminal **before** launching VS Code. If you use WSL or Remote SSH, install the tools on the host where the extension runs.
-
-### Linux (Ubuntu or Debian, Bash)
+Use Node.js 22.18 or later and npm; the tests run TypeScript files directly through Node type stripping. When bootstrapping a new repository from the patch, set `repository.url` to your GitHub URL and `publisher` to your Marketplace publisher ID in `package.json`. Then run `npm install` and commit the resulting `package-lock.json`. After that, use `npm ci` on a fresh clone. The extension name and publisher together identify the Marketplace listing; the old local prototype is a separate extension.
 
 ```sh
-sudo apt update
-sudo apt install -y nodejs
-node --version
+npm ci
+npm run compile
+npm test
+npm run format:check
+npm run build
 ```
 
-If your distribution ships a Node version older than 18, install a supported Node.js LTS release instead. For HTTP:
+The build writes `extension.vsix`. Use **Extensions: Install from VSIX** to test it. To debug the extension itself, run `npm run compile` first, then open the repository root in VS Code and press F5. In the Extension Development Host, open `temperature.js` and run **Zabbix JS Debug: Debug Active Script**. The launch configuration opens `examples` as the workspace, so the sample macros file resolves correctly. For the HTTP example, run `npx --yes http-server examples/demo-http -p 8080 -a 127.0.0.1` from the repository root first.
 
-```sh
-sudo apt install -y curl
-curl --version
-```
+`npm run test:smoke` builds the VSIX and runs an automated version of both manual checks in a real VS Code window: first the extension from source (F5 equivalent), then the packaged VSIX installed into an isolated profile. It needs a GUI VS Code >= 1.100 on `macOS`, `Linux`, or `Windows`; set `VSCODE_EXECUTABLE_PATH` if it is not at the default location. The smoke test drives the Node debug path, so it relies on the built-in js-debug extension and opens short-lived windows. CI does not run it.
 
-For XML, use the distribution's Python and matching `lxml` package:
+## Where to make changes
 
-```sh
-sudo apt install -y python3 python3-lxml
-export ZABBIX_JS_PYTHON=/usr/bin/python3
-"$ZABBIX_JS_PYTHON" -c "from lxml import etree; print(etree.LXML_VERSION)"
-```
+| Module                 | Responsibility                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `extension.ts`         | Register the command, select the workspace and delegate the launch.               |
+| `core.ts`              | Resolve paths and prepare the script body and input without depending on VS Code. |
+| `runner.ts`            | Run the script body under its original filename inside Node.                      |
+| `api.ts`               | Expose the selected HTTP and logging API names.                                   |
+| `http.ts`, `crypto.ts` | Synchronous HTTP and binary/cryptographic helpers.                                |
+| `xml.ts`               | XPath and XML conversion through the bundled libxml2 (WASM).                      |
+| `macro-panel.ts`       | Present workspace macro entries without exposing environment secrets.             |
+| `native-runner.ts`     | Stream an external process and remove temporary expanded source.                  |
 
-### macOS (Homebrew, Terminal)
+Use Prettier conventions (two-space indentation, single quotes and semicolons) for TypeScript. TypeScript sources live in `src/` and compile to `dist/`. Run `npm run format` after editing source code. Put runtime tests in `test/`; verify VS Code UI changes manually in the Extension Development Host. Keep end-user instructions in `MARKETPLACE.md` and release procedures here. All user settings use the case-sensitive `zabbixJsDebug.*` prefix.
 
-With [Homebrew](https://brew.sh/) installed, run:
+## XML behavior
 
-```sh
-brew install node
-node --version
-```
+`XML.query`, `XML.toJson` and `XML.fromJson` run synchronously in-process through `libxml2-wasm` (the same libxml2 engine as the Zabbix server). `test/xml.test.ts` pins the contract with golden cases, so keep them green when touching `xml.ts`.
 
-macOS already includes curl. Check it with `curl --version`. For XML, use a virtual environment so you do not modify Homebrew's Python installation:
+Differences from the former Python/`lxml` worker are intentional and small: parsing uses libxml2's own limits (nesting depth 256, 10 MB text nodes), the 10 second subprocess timeout is gone, and libxml2 diagnostic text may differ slightly. Decoding turns namespaced elements and attributes into Clark notation (`{uri}name`); `fromJson` does not yet emit namespaces, so round-tripping deeply namespaced documents is not supported.
 
-```sh
-brew install python
-python3 -m venv "$HOME/.venvs/zabbix-js-debug"
-export ZABBIX_JS_PYTHON="$HOME/.venvs/zabbix-js-debug/bin/python"
-"$ZABBIX_JS_PYTHON" -m pip install lxml
-"$ZABBIX_JS_PYTHON" -c "from lxml import etree; print(etree.LXML_VERSION)"
-```
+## Publish a release
 
-On Linux and macOS, `export` applies to the current shell. Fully quit VS Code and run `code .` from that shell to pass the interpreter path to the extension. To reuse it across terminal sessions, add the `export` line to your shell profile. On macOS, if `code` is not on PATH, use **Shell Command: Install 'code' command in PATH** from the Command Palette.
+Pull requests and pushes to `main` run tests and package the VSIX. Download the build artifact and smoke-test it before tagging. Configure a GitHub environment named `marketplace` with a secret `VSCE_PAT` (Azure DevOps PAT with Marketplace → Manage and publisher access). Protect release tags and configure environment approval as appropriate. Do not commit tokens.
 
-### Windows (PowerShell with WinGet)
-
-```powershell
-winget install --id OpenJS.NodeJS.LTS --exact
-```
-
-For XML support, also install Python:
-
-```powershell
-winget install --id Python.Python.3.12 --exact
-```
-
-Open a new PowerShell window after installing. Verify Node with `node --version`. For HTTP, check the Windows curl executable with `curl.exe --version` (not the PowerShell alias). If it is missing, install it and open a new terminal:
-
-```powershell
-winget install --id cURL.cURL --exact
-```
-
-For XML, create the environment and save its interpreter path for future VS Code sessions. PowerShell activation is not required:
-
-```powershell
-$venv = Join-Path $env:LOCALAPPDATA 'ZabbixJsDebug\venv'
-py -3.12 -m venv $venv
-$env:ZABBIX_JS_PYTHON = Join-Path $venv 'Scripts\python.exe'
-& $env:ZABBIX_JS_PYTHON -m pip install lxml
-& $env:ZABBIX_JS_PYTHON -c "from lxml import etree; print(etree.LXML_VERSION)"
-[Environment]::SetEnvironmentVariable('ZABBIX_JS_PYTHON', $env:ZABBIX_JS_PYTHON, 'User')
-```
-
-Fully exit VS Code and reopen it after changing PATH or the Python environment. To install a locally built extension package on any platform, run `code --install-extension ./extension.vsix` from the directory containing the VSIX, or choose **Extensions: Install from VSIX** in VS Code.
-
-## Choose the API names
-
-In `.vscode/settings.json`, select the naming family used by your script:
-
-```json
-{ "zabbixJsDebug.naming": "modern" }
-```
-
-| Setting | When to use it | Log a debug message |
-| --- | --- | --- |
-| `modern` (default) | Names introduced in 5.4: `HttpRequest`, `getStatus()` | `Zabbix.log(4, 'Reading temperature');` |
-| `legacy` | Names used before 5.4: `CurlHttpRequest`, `Status()` | `Zabbix.Log(4, 'Reading temperature');` |
-
-Names are case-sensitive. The following examples use `modern`. Logging writes to the Debug Console; `return` supplies the item value.
-
-## Debug your first value
-
-Install the extension, make sure `node` is on your PATH (Node.js 18 or later), and open a trusted folder in VS Code. Create these two files side by side:
-
-**temperature.js**
-```js
-const raw = Number(value);
-Zabbix.log(4, 'Raw temperature: ' + raw);
-return raw / 10;
-```
-
-**temperature.value**
-```json
-{ "value": "253" }
-```
-
-Open `temperature.js`, set a breakpoint on `return`, then open the Command Palette and run **Zabbix JS Debug: Debug Active Script**. At the breakpoint, inspect `raw` in **Run and Debug → Variables**. Press **Continue**: the **Debug Console** prints `25.3`. You can also use F5 and select **Zabbix JS Debug** if prompted.
-
-## Pass Script item parameters
-
-Use `params` instead of `value` in the `.value` file. Each parameter is a string:
-
-```json
-{ "params": { "host": "demo", "port": "443" } }
-```
-
-The script receives JSON text in `value`, not a global `params` variable:
-
-```js
-const params = JSON.parse(value);
-return params.host + ':' + params.port;
-```
-
-A `.value` file must contain exactly one of these fields. If the file is absent, preprocessing starts with an empty string.
-
-## Use Zabbix macros
-
-Create `.zabbix/macros.json` at the root of the folder open in VS Code:
-
-```json
-{ "{$SCALE}": "10", "{$TOKEN}": { "env": "ZBX_TOKEN" } }
-```
-
-You can now write `return Number(value) / {$SCALE};`. For a Script item, put macros in parameter values instead. After launch, **Run and Debug → Macro** lists the configured entries. Environment references are masked; keep secrets out of committed JSON and script output. Macros are substituted before execution. The Macro view is read-only. Edit the JSON file and start a new run to apply a change.
-
-## Runtime requirements
-
-
-
-The Node runtime includes synchronous HTTP methods, response headers, proxy and authentication settings; logging and sleep; Base64, digest, HMAC and RSA helpers; and `XML.query`, `XML.toJson`, `XML.fromJson`. Install curl for HTTP. For XML only, install Python 3 with `lxml` (for example in a virtual environment) and optionally set `ZABBIX_JS_PYTHON` to the interpreter path before starting VS Code. The modern Base64 decoder returns bytes; the legacy decoder returns text. HTTP uses real endpoints. Local curl and its installed authentication backends determine which network operations succeed.
-
-`zabbixJsDebug.inputFile` and `zabbixJsDebug.macrosFile` override file locations. The default macros file is relative to the **opened workspace**, not necessarily the script's directory. `zabbixJsDebug.runtimePath` selects an executable outside PATH.
-
-This extension targets preprocessing and Script items, not WebDriver Browser items or the Zabbix JSON-RPC API. Node is not a Duktape emulator: resource limits, authentication negotiation, encoding and XML serialization can differ. Validate deployment-sensitive scripts against your target installation.
+Set an unpublished version in `package.json`, update the lock file, and commit both. Tag that exact commit `v<version>` and push the tag. The workflow rejects a version mismatch. Only a matching release tag triggers publication of the already built VSIX. See [Publishing Extensions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension) for publisher setup.
