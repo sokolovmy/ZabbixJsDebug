@@ -1,0 +1,3 @@
+{
+  "zabbixJsDebug.macrosFile": "${workspaceFolder}/examples/.zabbix/macros.json"
+}

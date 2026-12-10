@@ -8,11 +8,6 @@
             "type": "zabbix-js",
             "request": "launch",
             "name": "Zabbix JS Debug"
-        },
-        {
-            "type": "zabbix-js",
-            "request": "launch",
-            "name": "Zabbix JS Debug"
         }
     ]
 }
