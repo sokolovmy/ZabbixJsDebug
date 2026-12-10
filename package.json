@@ -2,12 +2,13 @@
   "name": "zabbix-js-debug",
   "displayName": "Zabbix JS Debug",
   "publisher": "holse",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "Debug Zabbix JavaScript preprocessing and script items locally in VS Code.",
+  "type": "module",
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.100.0"
   },
-  "main": "./src/extension.js",
+  "main": "./dist/extension.js",
   "activationEvents": [
     "onDebugResolve:zabbix-js",
     "onDebugInitialConfigurations",
@@ -19,9 +20,14 @@
     }
   },
   "scripts": {
-    "test": "node --test test/*.test.cjs",
-    "build": "vsce package --out ZabbixJsDebug.vsix",
-    "format": "prettier --write src test eslint eslint.config.cjs"
+    "compile": "tsc -p .",
+    "watch": "tsc -p . --watch",
+    "test": "npm run compile && node --test test/*.test.ts",
+    "test:smoke": "npm run build && node test/integration/run-smoke.mjs",
+    "build": "npm run compile && vsce package --out extension.vsix --readme-path MARKETPLACE.md",
+    "vscode:prepublish": "npm run compile",
+    "format": "prettier --write src test eslint eslint.config.cjs",
+    "format:check": "prettier --check src test eslint eslint.config.cjs"
   },
   "contributes": {
     "commands": [
@@ -109,11 +115,18 @@
     "Debuggers"
   ],
   "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.100.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "3.6.2",
-    "prettier": "3.5.3"
+    "prettier": "3.5.3",
+    "typescript": "^5.8.0"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/YOUR-OWNER/zabbix-js-debug.git"
+  },
+  "dependencies": {
+    "libxml2-wasm": "0.7.2"
   }
 }

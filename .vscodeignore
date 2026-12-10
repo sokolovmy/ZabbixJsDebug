@@ -1,10 +1,15 @@
 .git/**
 .github/**
+.kilo/**
 .vscode/**
-test/**
 docs/**
+src/**
+test/**
+eslint/**
+eslint.config.cjs
+tsconfig.json
 *.vsix
+README.md
 package-lock.json
 .prettier*
 .editorconfig
-src/DEVELOPMENT.md
