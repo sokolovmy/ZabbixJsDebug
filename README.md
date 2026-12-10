@@ -14,9 +14,11 @@ npm run format:check
 npm run build
 ```
 
-The build writes `extension.vsix`. Use **Extensions: Install from VSIX** to test it. To debug the extension itself, run `npm run compile` first, then open the repository root in VS Code and press F5. In the Extension Development Host, open `temperature.js` and run **Zabbix JS Debug: Debug Active Script**. The launch configuration opens `examples` as the workspace, so the sample macros file resolves correctly. For the HTTP example, run `npx --yes http-server examples/demo-http -p 8080 -a 127.0.0.1` from the repository root first.
+The build writes `extension.vsix`. Use **Extensions: Install from VSIX** to test it. To debug the extension itself, run `npm run compile` first, then open the repository root in VS Code and press F5. In the Extension Development Host, open `temperature.js` and run **Zabbix JS Debug: Debug Active Script**. The launch configuration opens `examples` as the workspace, so the sample macros file resolves correctly. The repository `.vscode/settings.json` points `zabbixJsDebug.macrosFile` at `examples/.zabbix/macros.json`, so the samples also run from the repository root. For the HTTP example, run `npx --yes http-server examples/demo-http -p 8080 -a 127.0.0.1` from the repository root first. See [examples/README.md](examples/README.md) for a step-by-step walkthrough of both samples.
 
 `npm run test:smoke` builds the VSIX and runs an automated version of both manual checks in a real VS Code window: first the extension from source (F5 equivalent), then the packaged VSIX installed into an isolated profile. It needs a GUI VS Code >= 1.100 on `macOS`, `Linux`, or `Windows`; set `VSCODE_EXECUTABLE_PATH` if it is not at the default location. The smoke test drives the Node debug path, so it relies on the built-in js-debug extension and opens short-lived windows. CI does not run it.
+
+`npm install` still prints one deprecation warning for `@secretlint/secretlint-rule-preset-recommend`. It comes from `@vscode/vsce@4.1.1` and will go away once vsce moves to Secretlint v14; no local action is needed.
 
 ## Where to make changes
 
