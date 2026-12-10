@@ -1,9 +1,11 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
-const { api } = require('../src/api');
-const modern = api('modern', () => {});
-const legacy = api('legacy', () => {});
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+import * as crypto from 'node:crypto';
+import { api } from '../src/api.ts';
+
+/** The API surface depends on the naming profile, so tests read it dynamically. */
+const modern = api('modern', () => {}) as Record<string, any>;
+const legacy = api('legacy', () => {}) as Record<string, any>;
 
 test('profiles expose the expected names', () => {
   assert.equal(legacy.HttpRequest, undefined);
@@ -18,7 +20,10 @@ test('binary helpers preserve bytes and support UTF-8 text', () => {
   assert.deepEqual(modern.atob(modern.btoa(input)), input);
   assert.equal(legacy.atob(legacy.btoa('café')), 'café');
   assert.equal(modern.md5('abc'), '900150983cd24fb0d6963f7d28e17f72');
-  assert.equal(modern.hmac('sha256', 'key', input), crypto.createHmac('sha256', 'key').update(input).digest('hex'));
+  assert.equal(
+    modern.hmac('sha256', 'key', input),
+    crypto.createHmac('sha256', 'key').update(input).digest('hex'),
+  );
 });
 
 test('verify the generated RSA signature independently', () => {

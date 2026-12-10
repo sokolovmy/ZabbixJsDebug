@@ -1,1 +1,1 @@
-module.exports=[require('./eslint/profile.cjs')('modern',['examples/*.js'])];
+module.exports = [require('./eslint/profile.cjs')('modern', ['examples/*.js'])];

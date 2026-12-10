@@ -4,7 +4,7 @@ Debug a Zabbix JavaScript preprocessing step or Script item in VS Code before co
 
 ## Install the runtime dependencies
 
-For ordinary debugging you only need Node.js 18 or later. Install curl if your script makes HTTP requests. Install Python with `lxml` only if it calls `XML.*`. Run the commands for your operating system in a terminal **before** launching VS Code. If you use WSL or Remote SSH, install the tools on the host where the extension runs.
+For ordinary debugging you only need VS Code 1.100 or later with Node.js 18 or later. Install curl if your script makes HTTP requests. Install Python with `lxml` only if it calls `XML.*`. Run the commands for your operating system in a terminal **before** launching VS Code. If you use WSL or Remote SSH, install the tools on the host where the extension runs.
 
 ### Linux (Ubuntu or Debian, Bash)
 
